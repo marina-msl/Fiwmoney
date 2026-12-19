@@ -5,7 +5,11 @@ import java.math.BigDecimal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
@@ -25,6 +29,9 @@ public class FetchImpl implements Fetch {
     @Value("${stock.api.url}")
     private String stockSearchUrl; 
 
+    @Value("${stock.api.bearer-token:${STOCK_API_BEARER_TOKEN:}}")
+    private String stockApiBearerToken;
+
     private final RestTemplate restTemplate = new RestTemplate();
 
     @Override
@@ -33,10 +40,14 @@ public class FetchImpl implements Fetch {
         log.info("Attempting to call stock API for {}", code);
 
         String url = stockSearchUrl + code;
-
+        HttpHeaders headers = new HttpHeaders();
+        if (StringUtils.hasText(stockApiBearerToken)) {
+            headers.setBearerAuth(stockApiBearerToken.trim());
+        }
 
         try {
-            StockResultMin response = restTemplate.getForObject(url, StockResultMin.class);
+            StockResultMin response = restTemplate.exchange(
+                    url, HttpMethod.GET, new HttpEntity<>(headers), StockResultMin.class).getBody();
                                             
             return response == null ? BigDecimal.valueOf(-1) : response.getPrice();
         } catch (HttpClientErrorException.NotFound e) {
