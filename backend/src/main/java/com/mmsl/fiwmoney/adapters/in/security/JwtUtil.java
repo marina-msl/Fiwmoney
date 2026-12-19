@@ -17,15 +17,24 @@ import io.jsonwebtoken.SignatureAlgorithm;
 public class JwtUtil {
 
     private final SecretKey key;
+    private final String issuer;
+    private final String audience;
 
-    public JwtUtil(@Value("${jwt.secret}") String secret) {
+    public JwtUtil(@Value("${jwt.secret}") String secret,
+                   @Value("${jwt.issuer:fiwmoney}") String issuer,
+                   @Value("${jwt.audience:fiwmoney-api}") String audience) {
         byte[] keyBytes = Base64.getDecoder().decode(secret);
         this.key = new SecretKeySpec(keyBytes, SignatureAlgorithm.HS256.getJcaName());
+        this.issuer = issuer;
+        this.audience = audience;
     }
 
     public String generateToken(String username) {
         return Jwts.builder()
                 .setSubject(username)
+                .setIssuer(issuer)
+                .setAudience(audience)
+                .claim("role", "USER")
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 3600000)) // 1 hour    
                 .signWith(key)
@@ -35,6 +44,8 @@ public class JwtUtil {
     public Claims extractClaims(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(key)
+                .requireIssuer(issuer)
+                .requireAudience(audience)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
