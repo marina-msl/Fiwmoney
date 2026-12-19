@@ -42,12 +42,30 @@ public class JwtUtil {
     }
 
     public Claims extractClaims(String token) {
-        return Jwts.parserBuilder()
+        Claims claims = Jwts.parserBuilder()
                 .setSigningKey(key)
                 .requireIssuer(issuer)
                 .requireAudience(audience)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
+        if ("stock_api".equals(claims.get("token_use"))) {
+            throw new io.jsonwebtoken.JwtException("Stock API token cannot authenticate to Fiwmoney");
+        }
+        return claims;
+    }
+
+    public String generateStockApiToken() {
+        Date now = new Date();
+        return Jwts.builder()
+                .setSubject("fiwmoney-stock-client")
+                .setIssuer(issuer)
+                .setAudience(audience)
+                .claim("role", "INVESTOR_LEVEL_1")
+                .claim("token_use", "stock_api")
+                .setIssuedAt(now)
+                .setExpiration(new Date(now.getTime() + 60_000))
+                .signWith(key, SignatureAlgorithm.HS256)
+                .compact();
     }
 }

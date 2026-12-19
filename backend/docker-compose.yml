@@ -11,7 +11,8 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fiwmoney_db
       SPRING_DATASOURCE_USERNAME: admin
-      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATASOURCE_PASSWORD: "${PASSWORD:?Set PASSWORD for PostgreSQL}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET for the backend}"
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
       SPRING_DATA_REDIS_HOST: redis
     networks:
@@ -22,7 +23,7 @@ services:
     container_name: fiwmoneydb
     environment:
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: "${PASSWORD:?Set PASSWORD for PostgreSQL}"
       POSTGRES_DB: fiwmoney_db
     ports:
       - "127.0.0.1:5433:5432"

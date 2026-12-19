@@ -13,6 +13,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import com.mmsl.fiwmoney.adapters.in.security.JwtUtil;
 import com.mmsl.fiwmoney.application.exception.APIUnavailableException;
 import com.mmsl.fiwmoney.application.exception.StockApiAccessException;
 import com.mmsl.fiwmoney.domain.ports.Fetch;
@@ -32,7 +33,14 @@ public class FetchImpl implements Fetch {
     @Value("${stock.api.bearer-token:${STOCK_API_BEARER_TOKEN:}}")
     private String stockApiBearerToken;
 
+    private final JwtUtil jwtUtil;
+    private final boolean issueLocalToken;
     private final RestTemplate restTemplate = new RestTemplate();
+
+    public FetchImpl(JwtUtil jwtUtil, @Value("${stock.api.issue-local-token:false}") boolean issueLocalToken) {
+        this.jwtUtil = jwtUtil;
+        this.issueLocalToken = issueLocalToken;
+    }
 
     @Override
     @CircuitBreaker(name = "searchStockApi", fallbackMethod = "getStockPriceFallback")
@@ -43,6 +51,8 @@ public class FetchImpl implements Fetch {
         HttpHeaders headers = new HttpHeaders();
         if (StringUtils.hasText(stockApiBearerToken)) {
             headers.setBearerAuth(stockApiBearerToken.trim());
+        } else if (issueLocalToken) {
+            headers.setBearerAuth(jwtUtil.generateStockApiToken());
         }
 
         try {
